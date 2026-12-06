@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Goblin City — Minimal Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0B1218; overflow: hidden; font-family: system-ui, sans-serif; color: #E8EEF4; touch-action: none; }
+  #game { position: relative; width: 100vw; height: 100vh; background: #1A3A5C; overflow: hidden; }
+  #world { position: absolute; width: 1200px; height: 800px; background: #2A6A9A; }
+  .ground { position: absolute; background: #C4A574; }
+  .water { position: absolute; background: #1A5A94; }
+  .dock { position: absolute; background: #8B6340; }
+  .building { position: absolute; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #0B1218; cursor: pointer; }
+  .building.office { background: #4A7C9B; }
+  .building.market { background: #C45C3A; }
+  .building.tackle { background: #5FAF4A; }
+  .building.fuel { background: #D4A24C; }
+  #player { position: absolute; width: 24px; height: 24px; background: #3D9A8B; border-radius: 50%; border: 2px solid #E8EEF4; z-index: 5; }
+  #hud { position: absolute; top: 0; left: 0; right: 0; height: 48px; background: rgba(11,18,24,0.9); display: flex; align-items: center; padding: 0 12px; gap: 16px; font-size: 13px; z-index: 10; }
+  #hud strong { color: #3D9A8B; font-variant-numeric: tabular-nums; }
+  #dialogue { position: absolute; bottom: 16px; left: 16px; right: 16px; background: rgba(21,32,44,0.95); border: 1px solid #2A3A4A; border-radius: 10px; padding: 12px; display: none; z-index: 20; font-size: 14px; }
+  #dialogue .name { color: #3D9A8B; font-weight: 600; margin-bottom: 4px; }
+  #joystick { position: absolute; bottom: 24px; left: 24px; width: 100px; height: 100px; background: rgba(21,32,44,0.6); border-radius: 50%; z-index: 15; display: none; }
+  #joystick-knob { position: absolute; width: 40px; height: 40px; background: #3D9A8B; border-radius: 50%; top: 30px; left: 30px; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="world">
+    <div class="water" style="left:0;top:0;width:1200px;height:280px;"></div>
+    <div class="ground" style="left:0;top:280px;width:1200px;height:520px;"></div>
+    <div class="dock" style="left:200px;top:220px;width:800px;height:40px;"></div>
+    <div class="dock" style="left:300px;top:160px;width:20px;height:120px;"></div>
+    <div class="dock" style="left:500px;top:160px;width:20px;height:120px;"></div>
+    <div class="dock" style="left:700px;top:160px;width:20px;height:120px;"></div>
+    <div class="building office" style="left:80px;top:340px;width:100px;height:60px;" data-id="office">Office</div>
+    <div class="building market" style="left:220px;top:360px;width:110px;height:70px;" data-id="market">Market</div>
+    <div class="building tackle" style="left:380px;top:350px;width:100px;height:55px;" data-id="tackle">Tackle</div>
+    <div class="building fuel" style="left:900px;top:320px;width:90px;height:50px;" data-id="fuel">Fuel</div>
+    <div id="player"></div>
+  </div>
+</div>
+<div id="hud">
+  <div>Cash: <strong id="cash">$420</strong></div>
+  <div>Fuel: <strong id="fuel">65%</strong></div>
+  <div>Bag: <strong id="bag">1/6</strong></div>
+</div>
+<div id="dialogue">
+  <div class="name" id="dlg-name"></div>
+  <div id="dlg-text"></div>
+</div>
+<div id="joystick"><div id="joystick-knob"></div></div>
+<script>
+const world = document.getElementById('world');
+const player = document.getElementById('player');
+const game = document.getElementById('game');
+let px = 400, py = 450;
+const speed = 2.2;
+const keys = {};
+let joyX = 0, joyY = 0;
+let touching = false;
+
+const dialogues = {
+  office: { name: "Harbor Office", text: "Welcome. Fair weather. Keep fuel in mind if you head out." },
+  market: { name: "Fish Market", text: "One fish in the bag. Want me to weigh it? Cash clears here." },
+  tackle: { name: "Tackle", text: "Gear's limited on the starter boat. Bag space is tight." },
+  fuel: { name: "Fuel Dock", text: "Tank at 65%. Mate rate is free right now." }
+};
+
+function updateHud() {
+  document.getElementById('cash').textContent = '$420';
+  document.getElementById('fuel').textContent = '65%';
+  document.getElementById('bag').textContent = '1/6';
+}
+
+function showDialogue(id) {
+  const d = dialogues[id];
+  if (!d) return;
+  document.getElementById('dlg-name').textContent = d.name;
+  document.getElementById('dlg-text').textContent = d.text;
+  document.getElementById('dialogue').style.display = 'block';
+  setTimeout(() => { document.getElementById('dialogue').style.display = 'none'; }, 2800);
+}
+
+document.querySelectorAll('.building').forEach(b => {
+  b.addEventListener('click', () => showDialogue(b.dataset.id));
+});
+
+function movePlayer() {
+  let dx = 0, dy = 0;
+  if (keys['ArrowUp'] || keys['w'] || keys['W']) dy -= 1;
+  if (keys['ArrowDown'] || keys['s'] || keys['S']) dy += 1;
+  if (keys['ArrowLeft'] || keys['a'] || keys['A']) dx -= 1;
+  if (keys['ArrowRight'] || keys['d'] || keys['D']) dx += 1;
+  if (touching) { dx = joyX; dy = joyY; }
+  if (dx || dy) {
+    const len = Math.hypot(dx, dy) || 1;
+    px += (dx / len) * speed;
+    py += (dy / len) * speed;
+  }
+  px = Math.max(20, Math.min(1180, px));
+  py = Math.max(300, Math.min(760, py));
+  player.style.left = px + 'px';
+  player.style.top = py + 'px';
+  const gx = Math.max(0, Math.min(1200 - game.clientWidth, px - game.clientWidth / 2));
+  const gy = Math.max(0, Math.min(800 - game.clientHeight, py - game.clientHeight / 2));
+  world.style.transform = `translate(${-gx}px, ${-gy}px)`;
+}
+
+document.addEventListener('keydown', e => { keys[e.key] = true; });
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+const joy = document.getElementById('joystick');
+const knob = document.getElementById('joystick-knob');
+if ('ontouchstart' in window) joy.style.display = 'block';
+joy.addEventListener('touchstart', e => { e.preventDefault(); touching = true; }, {passive:false});
+joy.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const rect = joy.getBoundingClientRect();
+  const t = e.touches[0];
+  let x = t.clientX - rect.left - 50;
+  let y = t.clientY - rect.top - 50;
+  const len = Math.hypot(x, y);
+  if (len > 40) { x = x / len * 40; y = y / len * 40; }
+  knob.style.left = (30 + x) + 'px';
+  knob.style.top = (30 + y) + 'px';
+  joyX = x / 40;
+  joyY = y / 40;
+}, {passive:false});
+joy.addEventListener('touchend', () => {
+  touching = false;
+  joyX = 0; joyY = 0;
+  knob.style.left = '30px';
+  knob.style.top = '30px';
+});
+
+function loop() {
+  movePlayer();
+  requestAnimationFrame(loop);
+}
+updateHud();
+loop();
+</script>
+</body>
+</html>
