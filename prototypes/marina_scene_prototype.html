@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Goblin City — Scene Prototype</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0B1218; font-family: system-ui, -apple-system, sans-serif; color: #E8EEF4; }
+  #scene {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(135deg, #1A5A94 0%, #2B7BBF 40%, #E2C898 100%);
+    cursor: pointer;
+  }
+  .hotspot {
+    position: absolute;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: rgba(61, 154, 139, 0.0);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #E8EEF4;
+    font-size: 12px;
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  }
+  .hotspot:hover, .hotspot:active {
+    border-color: #3D9A8B;
+    background: rgba(61, 154, 139, 0.35);
+  }
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 56px;
+    background: linear-gradient(to bottom, rgba(11,18,24,0.92), rgba(11,18,24,0.7));
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 20px;
+    font-size: 14px;
+    z-index: 10;
+  }
+  #hud .stat { display: flex; align-items: center; gap: 6px; }
+  #hud .stat strong { color: #3D9A8B; font-variant-numeric: tabular-nums; }
+  #dialogue {
+    position: absolute;
+    bottom: 80px; left: 16px; right: 16px;
+    background: rgba(21, 32, 44, 0.95);
+    border: 1px solid #2A3A4A;
+    border-radius: 12px;
+    padding: 16px;
+    max-height: 180px;
+    overflow-y: auto;
+    display: none;
+    z-index: 20;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  #dialogue .name { color: #3D9A8B; font-weight: 600; margin-bottom: 4px; }
+  #close-dialogue {
+    position: absolute;
+    top: 8px; right: 12px;
+    background: none;
+    border: none;
+    color: #8FA3B5;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  #action-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 64px;
+    background: linear-gradient(to top, rgba(11,18,24,0.95), rgba(11,18,24,0.8));
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 12px;
+    z-index: 10;
+  }
+  #action-bar button {
+    background: #15202C;
+    border: 1px solid #2A3A4A;
+    color: #E8EEF4;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    min-width: 72px;
+  }
+  #action-bar button:active { background: #3D9A8B; border-color: #3D9A8B; }
+  .badge { font-size: 10px; background: #3D9A8B; color: #0B1218; padding: 2px 6px; border-radius: 4px; margin-left: 4px; }
+</style>
+</head>
+<body>
+<div id="scene">
+  <div class="hotspot" style="left: 12%; top: 28%; width: 18%; height: 16%;" data-id="office">Harbor Office</div>
+  <div class="hotspot" style="left: 32%; top: 22%; width: 16%; height: 14%;" data-id="market">Fish Market</div>
+  <div class="hotspot" style="left: 52%; top: 26%; width: 15%; height: 13%;" data-id="tackle">Tackle Shop</div>
+  <div class="hotspot" style="left: 70%; top: 30%; width: 14%; height: 12%;" data-id="fuel">Fuel Dock</div>
+  <div class="hotspot" style="left: 20%; top: 55%; width: 22%; height: 18%;" data-id="slips">Boat Slips</div>
+  <div class="hotspot" style="left: 55%; top: 58%; width: 25%; height: 16%;" data-id="leave">Leave Town</div>
+</div>
+
+<div id="hud">
+  <div class="stat">Cash: <strong id="cash">$1,240</strong></div>
+  <div class="stat">Fuel: <strong id="fuel">78%</strong></div>
+  <div class="stat">Bag: <strong id="bag">3/8</strong></div>
+  <div class="stat" style="margin-left: auto;">Mate <span class="badge">Crew</span></div>
+</div>
+
+<div id="dialogue">
+  <button id="close-dialogue">×</button>
+  <div class="name" id="dlg-name"></div>
+  <div id="dlg-text"></div>
+</div>
+
+<div id="action-bar">
+  <button id="btn-fleet">Fleet</button>
+  <button id="btn-fishdex">FishDex</button>
+  <button id="btn-map">Map</button>
+  <button id="btn-menu">Menu</button>
+</div>
+
+<script>
+const dialogues = {
+  office: { name: "Harbor Master", text: "Welcome back. Fair weather out past the inlet. Watch fuel if you're heading for the outer shoals." },
+  market: { name: "Market Clerk", text: "Three fish waiting on the scale. Want me to weigh them? Pending sales clear to cash here." },
+  tackle: { name: "Tackle Shop", text: "New gear just landed. Or we can upgrade your rod. Bag space is still tight on the starter boat." },
+  fuel: { name: "Fuel Dock", text: "Tank's at 78%. Mate rate is free. Once you own the boat you'll pay the owner premium." },
+  slips: { name: "Boat Slips", text: "Your starter skiff is ready. The next boat up the ladder is still on the market if you're ready to upgrade." },
+  leave: { name: "Inlet", text: "Heading out? Home inlet is close. Outer shoals and the first canyon are reachable on current fuel." }
+};
+
+const hud = { cash: 1240, fuel: 78, bag: 3, bagMax: 8 };
+
+function updateHud() {
+  document.getElementById('cash').textContent = '$' + hud.cash.toLocaleString();
+  document.getElementById('fuel').textContent = hud.fuel + '%';
+  document.getElementById('bag').textContent = hud.bag + '/' + hud.bagMax;
+}
+
+function showDialogue(id) {
+  const d = dialogues[id];
+  if (!d) return;
+  document.getElementById('dlg-name').textContent = d.name;
+  document.getElementById('dlg-text').textContent = d.text;
+  document.getElementById('dialogue').style.display = 'block';
+}
+
+document.querySelectorAll('.hotspot').forEach(el => {
+  el.addEventListener('click', () => showDialogue(el.dataset.id));
+});
+
+document.getElementById('close-dialogue').addEventListener('click', () => {
+  document.getElementById('dialogue').style.display = 'none';
+});
+
+document.getElementById('btn-fleet').addEventListener('click', () => showDialogue('slips'));
+document.getElementById('btn-fishdex').addEventListener('click', () => {
+  document.getElementById('dlg-name').textContent = 'FishDex';
+  document.getElementById('dlg-text').textContent = 'Several species unlocked. The big one is still locked.';
+  document.getElementById('dialogue').style.display = 'block';
+});
+document.getElementById('btn-map').addEventListener('click', () => {
+  document.getElementById('dlg-name').textContent = 'Map';
+  document.getElementById('dlg-text').textContent = 'Home Inlet • Outer Shoal • First Canyon (locked) • Deep Water (locked)';
+  document.getElementById('dialogue').style.display = 'block';
+});
+document.getElementById('btn-menu').addEventListener('click', () => {
+  document.getElementById('dlg-name').textContent = 'Menu';
+  document.getElementById('dlg-text').textContent = 'Goblin City scene prototype — illustrated path. Hotspots are interactive.';
+  document.getElementById('dialogue').style.display = 'block';
+});
+
+updateHud();
+</script>
+</body>
+</html>
